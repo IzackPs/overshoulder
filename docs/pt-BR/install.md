@@ -185,6 +185,23 @@ Funciona, com três cuidados:
 - **CGNAT:** se a operadora não dá um IP público só seu, quem está fora da sua casa não consegue chegar ao servidor. Confira se o IP que aparece no roteador é o mesmo de sites como `ifconfig.me`.
 - **IP exposto:** quem assiste se conecta direto ao servidor e fica sabendo o IP da sua casa, que revela a cidade e a operadora e pode virar alvo de ataques. Para lives abertas ao público, prefira uma VPS.
 
+### IPv6
+
+O vídeo também funciona por IPv6, o que ajuda atrás de CGNAT: muitos provedores dividem um IPv4 entre clientes, mas dão a cada casa um IPv6 público próprio. O instalador liga sozinho quando o servidor tem IPv6 público e o Docker é 27 ou mais novo (`OVERSHOULDER_IPV6=0` desliga). Com o Docker Compose à mão, acrescente ao `compose.yml`:
+
+```yaml
+networks:
+  default:
+    enable_ipv6: true
+```
+
+O Overshoulder então descobre sozinho o IPv4 e o IPv6 públicos e anuncia os dois (deixe o `NODE_IP` vazio); cada navegador usa o que funcionar. Mais dois passos:
+
+- **Roteador ou firewall:** no IPv6 não existe redirecionamento de porta. Libere a entrada da 7882/UDP (e da 7881/TCP) para o endereço IPv6 do servidor.
+- **Linux:** com IPv6, o Docker liga o encaminhamento IPv6, e o Linux passa a ignorar os anúncios do roteador e perde a rota IPv6 depois de um tempo. Defina `net.ipv6.conf.<interface>.accept_ra = 2` em `/etc/sysctl.d/` (o instalador faz isso).
+
+O site (portas 80/443) continua precisando de IPv4 ou de um domínio com registro AAAA, ou de um [Cloudflare Tunnel](proxy.md).
+
 ## Saúde e logs
 
 - `GET /healthz` responde `{"status":"ok"}` e alimenta o healthcheck do Docker.

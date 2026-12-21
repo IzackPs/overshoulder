@@ -293,12 +293,16 @@ docker rm -f "$NODOMAIN" >/dev/null 2>&1 || true
 docker run -d --name "$NODOMAIN" --add-host=host.docker.internal:host-gateway \
   -e STUN_SERVER=host.docker.internal:13478 "$IMAGE" >/dev/null
 nodomain_logs() { docker logs "$NODOMAIN" 2>&1; }
+livekit_yaml() { docker exec "$1" cat /tmp/overshoulder/livekit.yaml 2>/dev/null; }
 logs=''
 for _ in $(seq 30); do
   logs=$(nodomain_logs)
   grep -q '"DOMAIN vazio: usando o IP público' <<<"$logs" && break
   sleep 1
 done
+grep -q 'skip_external_ip_validation: true' <<<"$(livekit_yaml "$NODOMAIN")" \
+  || die "sem NODE_IP, o LiveKit deveria anunciar os IPs do STUN sem o autoteste (IPv4 e IPv6 juntos)"
+! grep -q 'skip_external_ip_validation' <<<"$(livekit_yaml "$NAME")" || die "com NODE_IP, o autoteste não se aplica"
 docker rm -f "$NODOMAIN" >/dev/null; kill "$STUN_PID" 2>/dev/null || true
 grep -q '"DOMAIN vazio: usando o IP público.*"ip":"203.0.113.7"' <<<"$logs" \
   || die "sem DOMAIN, o servidor deveria usar o IP público descoberto por STUN: $(tail -5 <<<"$logs")"

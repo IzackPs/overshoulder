@@ -185,6 +185,23 @@ It works, with three caveats:
 - **CGNAT:** if your ISP doesn't give you a public IP of your own, people outside your home can't reach the server. Check whether the IP shown on your router is the same as on sites like `ifconfig.me`.
 - **Exposed IP:** viewers connect straight to the server and learn your home IP, which reveals your city and ISP and can become a target for attacks. For lives open to the public, prefer a VPS.
 
+### IPv6
+
+Video also works over IPv6, which helps behind CGNAT: many ISPs share one IPv4 among customers but give each home its own public IPv6. The installer turns it on by itself when the server has a public IPv6 and Docker is 27 or newer (`OVERSHOULDER_IPV6=0` turns it off). With Docker Compose by hand, add this to `compose.yml`:
+
+```yaml
+networks:
+  default:
+    enable_ipv6: true
+```
+
+Overshoulder then discovers the public IPv4 and IPv6 on its own and announces both (leave `NODE_IP` empty); each browser uses whichever works. Two more steps:
+
+- **Router or firewall:** IPv6 has no port forwarding. Allow inbound 7882/UDP (and 7881/TCP) to the server's IPv6 address.
+- **Linux:** with IPv6 on, Docker enables IPv6 forwarding, and Linux then ignores the router's announcements and loses its IPv6 route after a while. Set `net.ipv6.conf.<interface>.accept_ra = 2` in `/etc/sysctl.d/` (the installer does this).
+
+The site itself (ports 80/443) still needs IPv4 or a domain with an AAAA record, or a [Cloudflare Tunnel](proxy.md).
+
 ## Health and logs
 
 - `GET /healthz` answers `{"status":"ok"}` and feeds Docker's healthcheck.

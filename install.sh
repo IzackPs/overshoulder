@@ -201,6 +201,31 @@ else
   web="      - \"$HTTP_PORT:$HTTP_PORT\"
       - \"$HTTPS_PORT:$HTTPS_PORT\""
 fi
+# Vídeo por IPv6: com IPv6 global no servidor e Docker 27 ou mais novo, a rede do container ganha
+# IPv6 e o LiveKit anuncia os dois endereços públicos. OVERSHOULDER_IPV6=0 desliga, =1 força.
+ipv6=${OVERSHOULDER_IPV6:-auto} v6_dev=''
+if [ "$ipv6" = auto ]; then
+  ipv6=0
+  v6_dev=$(ip -6 route show default 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "dev") {print $(i + 1); exit}}' || true)
+  docker_major=$(docker version --format '{{.Server.Version}}' 2>/dev/null | cut -d. -f1 || true)
+  [ -n "$v6_dev" ] && [[ "$docker_major" =~ ^[0-9]+$ ]] && [ "$docker_major" -ge 27 ] && ipv6=1
+fi
+networks=''
+if [ "$ipv6" = 1 ]; then
+  networks="
+networks:
+  default:
+    enable_ipv6: true
+"
+  # O Docker liga o encaminhamento IPv6; com accept_ra=1 o Linux passa a ignorar os anúncios do
+  # roteador e perde a rota IPv6 quando ela expira. accept_ra=2 aceita os anúncios mesmo assim.
+  if [ -n "$v6_dev" ] && [ "$(cat "/proc/sys/net/ipv6/conf/$v6_dev/accept_ra" 2>/dev/null)" = 1 ]; then
+    printf '# Overshoulder: IPv6 no Docker sem perder a rota anunciada pelo roteador\nnet.ipv6.conf.%s.accept_ra = 2\n' "$v6_dev" \
+      >/etc/sysctl.d/99-overshoulder-ipv6.conf
+    sysctl -q -p /etc/sysctl.d/99-overshoulder-ipv6.conf || true
+  fi
+fi
+
 cat >"$DIR/compose.yml" <<EOF
 # Gerado pelo instalador do Overshoulder. A configuração fica no .env ao lado.
 # Atualizar: overshoulder update. Dados: volume $NAME-data (faça backup com overshoulder backup).
@@ -217,7 +242,7 @@ $web
       - "$RTC_UDP_PORT:$RTC_UDP_PORT/udp"
     volumes:
       - data:/data
-
+$networks
 volumes:
   data:
     name: $NAME-data

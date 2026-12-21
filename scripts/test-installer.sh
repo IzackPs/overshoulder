@@ -40,7 +40,7 @@ docker push -q "$REG/overshoulder:test" >/dev/null
 
 export OVERSHOULDER_IMAGE="$REG/overshoulder" OVERSHOULDER_VERSION=test OVERSHOULDER_NAME="$NAME" \
   OVERSHOULDER_DIR="$TMP/opt" OVERSHOULDER_BIN="$TMP/bin/overshoulder" OVERSHOULDER_YES=1 OVERSHOULDER_SKIP_FIREWALL=1 \
-  HTTP_PORT=18090 HTTPS_PORT=18493 RTC_TCP_PORT=17891 RTC_UDP_PORT=17892 OVERSHOULDER_LANG=pt
+  HTTP_PORT=18090 HTTPS_PORT=18493 RTC_TCP_PORT=17891 RTC_UDP_PORT=17892 OVERSHOULDER_LANG=pt OVERSHOULDER_IPV6=0
 BIN="$TMP/bin/overshoulder"
 BASE=https://127.0.0.1:18493
 install_with() { env "$@" $SUDO bash install.sh </dev/null 2>&1; }
@@ -98,7 +98,7 @@ grep -q 'não recebi sua resposta pelo terminal' <<<"$out" && grep -qF 'sudo bas
 ok "sem resposta pelo terminal, o instalador para e mostra o comando certo"
 
 # --- rede local ---------------------------------------------------------------
-out=$(install_with MODE=lan DOMAIN=127.0.0.1) || die "instalação na rede local falhou: $out"
+out=$(install_with MODE=lan DOMAIN=127.0.0.1 OVERSHOULDER_IPV6=1) || die "instalação na rede local falhou: $out"
 grep -q 'Pronto!' <<<"$out" || die "instalador não terminou: $out"
 code=$(sed -n 's/.*código de configuração: \([A-Z0-9-]*\)$/\1/p' <<<"$out")
 [ -n "$code" ] || die "instalador não mostrou o código de configuração: $out"
@@ -108,7 +108,8 @@ grep -q "Abra https://127.0.0.1:18493/setup" <<<"$out" || die "endereço errado 
 [ "$(stat -c %a "$TMP/opt/.env")" = 644 ] || die ".env deveria ter permissão 644"
 ! grep -qiE "secret|senha|password|key" "$TMP/opt/.env" || die ".env não deveria guardar segredos"
 grep -qx 'TLS=local' "$TMP/opt/.env" && grep -qx 'NODE_IP=127.0.0.1' "$TMP/opt/.env" || die ".env da rede local: $(cat "$TMP/opt/.env")"
-ok "modo rede local instala, sobe saudável e mostra o endereço e o código de configuração"
+grep -q 'enable_ipv6: true' "$TMP/opt/compose.yml" || die "com OVERSHOULDER_IPV6=1, a rede deveria ter IPv6: $(cat "$TMP/opt/compose.yml")"
+ok "modo rede local instala (com a rede IPv6), sobe saudável e mostra o endereço e o código de configuração"
 
 status=$($BIN status)
 grep -q 'Saúde: healthy' <<<"$status" || die "overshoulder status: $status"

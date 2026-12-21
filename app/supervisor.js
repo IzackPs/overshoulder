@@ -157,7 +157,14 @@ rtc:
   tcp_port: ${config.rtcTcpPort}
   udp_port: ${config.rtcUdpPort}
   use_external_ip: ${config.nodeIp ? 'false' : 'true'}
-# Métricas para o painel de uso (só em 127.0.0.1, por causa de bind_addresses)
+${
+  // O LiveKit testa o IP descoberto mandando um pacote para si mesmo pelo IP público, o que falha
+  // atrás de roteadores sem NAT loopback (comum em casa). Sem IPv6, a falha era inofensiva: sem
+  // nenhum IP validado, ele anunciava o IPv4 do STUN mesmo assim. Com IPv6 na rede do container, o
+  // IPv6 passa no teste e o IPv4 que falhou seria anunciado com o IP interno do Docker (172.x),
+  // deixando sem vídeo quem só tem IPv4. Sem o teste, os dois endereços públicos são anunciados.
+  config.nodeIp ? '' : '  skip_external_ip_validation: true\n'
+}# Métricas para o painel de uso (só em 127.0.0.1, por causa de bind_addresses)
 prometheus:
   port: ${METRICS_PORT}
 room:
