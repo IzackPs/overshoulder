@@ -429,10 +429,14 @@ describe('chamada de voz (como no Discord)', () => {
     const row = host.page.locator('#people li', { hasText: 'Beto' });
     assert.equal(await host.page.locator('#people li', { hasText: 'Ana' }).locator('.person-audio').count(), 0, 'na própria linha não há controle');
     await row.locator('.person-audio input').waitFor();
+    // Achar o controle e mexer nele num passo só: a lista pode ser redesenhada a qualquer momento, e um
+    // evento no controle antigo mudaria o volume sem mudar o que está na tela
     const set = (value) =>
-      row.locator('.person-audio input').evaluate((e, v) => {
-        e.value = v;
-        e.dispatchEvent(new Event('input'));
+      host.page.evaluate((v) => {
+        const li = [...document.querySelectorAll('#people li')].find((x) => x.textContent.includes('Beto'));
+        const input = li.querySelector('.person-audio input');
+        input.value = v;
+        input.dispatchEvent(new Event('input'));
       }, value);
 
     await set('0.4');
@@ -718,8 +722,16 @@ describe('link velho', () => {
   test('quem tem conta não vê o convite para entrar; sala que existe abre a entrada normal', async () => {
     const host = await hostRoom('live');
     const link = await host.page.inputValue('#invite-link');
+    // Falha rara e sem causa conhecida: se o aviso não aparecer, o erro leva o que a página fez
+    const seen = [];
+    host.page.on('response', (r) => seen.push(`${r.status()} ${new URL(r.url()).pathname}`));
+    host.page.on('requestfailed', (r) => seen.push(`falhou ${new URL(r.url()).pathname}: ${r.failure()?.errorText}`));
+    host.page.on('dialog', (d) => { seen.push(`diálogo ${d.type()}`); d.dismiss(); });
     await host.page.goto(`${s.url}/r/${'b'.repeat(22)}#k=${'c'.repeat(43)}`);
-    await host.page.waitForSelector('#ended:not([hidden])');
+    await host.page.waitForSelector('#ended:not([hidden])').catch((err) => {
+      err.message += `\nendereço: ${new URL(host.page.url()).pathname}\nerros: ${host.errors.join('; ')}\n${seen.join('\n')}`;
+      throw err;
+    });
     await host.page.waitForFunction(() => document.querySelector('#ended-host').hidden);
 
     const { page } = await newPage();
