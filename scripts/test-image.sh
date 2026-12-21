@@ -305,7 +305,9 @@ grep -q '"DOMAIN vazio: usando o IP público.*"ip":"203.0.113.7"' <<<"$logs" \
 out=$(docker run --rm -e STUN_SERVER=127.0.0.1:9 "$IMAGE" 2>&1 || true)
 grep -q 'DOMAIN vazio e não foi possível descobrir o IP público' <<<"$out" || die "sem DOMAIN e sem STUN, deveria parar com explicação: $out"
 [ "$(docker run --rm -e TLS=local "$IMAGE" 2>&1 | grep -c 'DOMAIN ausente ou inválido')" = 1 ] || die "TLS=local sem DOMAIN deveria ser recusado"
-ok "sem DOMAIN, usa o IP público descoberto por STUN; sem resposta, para com explicação; TLS=local ainda exige DOMAIN"
+[ "$(docker run --rm -e DOMAIN=localhost -e TLS=local -e NODE_IP=1.2.3.4,5.6.7.8 "$IMAGE" 2>&1 | grep -c 'NODE_IP inválido')" = 1 ] \
+  || die "NODE_IP com dois IPv4 deveria ser recusado"
+ok "sem DOMAIN, usa o IP público descoberto por STUN; sem resposta, para com explicação; TLS=local ainda exige DOMAIN; NODE_IP inválido é recusado"
 
 docker stop "$NAME" >/dev/null
 [ "$(docker inspect -f '{{.State.ExitCode}}' "$NAME")" = 0 ] || die "desligamento não foi limpo"

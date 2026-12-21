@@ -69,7 +69,7 @@ Or with Compose: `./setup.sh` writes the `.env` and `docker compose up -d --buil
 |---|---|---|
 | `DOMAIN` | (required) | The server's domain or IP |
 | `TLS` | `acme` | `acme` = Let's Encrypt; `local` = self-signed certificate (local network); `custom` = your own certificate (`TLS_CERT`, `TLS_KEY`); `proxy` = behind another proxy, such as Coolify's ([guide](docs/proxy.md)) |
-| `NODE_IP` | auto-detected | IP that WebRTC announces to browsers (use it on a local network) |
+| `NODE_IP` | auto-detected | IP that WebRTC announces to browsers (use it on a local network). IPv4, IPv6 or both separated by a comma (`203.0.113.5,2001:db8::5`) |
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | Site ports; map the same ones with `-p`. With `TLS=proxy`, only `HTTP_PORT` is used |
 | `TRUSTED_PROXIES` | `private_ranges` | `TLS=proxy` only: where the visitor's IP and protocol are accepted from |
 | `TURN_DOMAIN` | off | **Experimental.** Subdomain for TURN (e.g. `turn.live.yourdomain.com`), for networks that only allow port 443. Requires `HTTPS_PORT=443` and the subdomain pointing at the server |

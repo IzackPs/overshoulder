@@ -12,7 +12,7 @@ Passed to the container with `-e NAME=value` (or in the Compose `.env`). Changin
 | `STUN_SERVER` | `stun.l.google.com:19302` | STUN server used to find the public IP when `DOMAIN` is empty |
 | `TLS` | `acme` | `acme`: Let's Encrypt certificate; `local`: self-signed certificate (local network); `custom`: your own certificate, such as the company's (see [Company certificate](install.md#company-certificate)); `proxy`: behind another proxy, such as Coolify's, that handles HTTPS (see [Behind another proxy](proxy.md)) |
 | `TLS_CERT`, `TLS_KEY` | `/data/certs/cert.pem`, `/data/certs/key.pem` | Only with `TLS=custom`: certificate (with the chain) and key without a passphrase |
-| `NODE_IP` | detected automatically | IP that the video server announces to browsers (use it on a local network) |
+| `NODE_IP` | detected automatically | IP that the video server announces to browsers (use it on a local network). IPv4, IPv6 or both separated by a comma (`203.0.113.5,2001:db8::5`) |
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | Site ports; map the same ones in `-p`. With `TLS=proxy`, only `HTTP_PORT` is used, and the public address has no port |
 | `TRUSTED_PROXIES` | `private_ranges` | Only with `TLS=proxy`: where the visitor's IP and protocol are accepted from (IPs and ranges separated by spaces) |
 | `UPDATE_CHECK` | on | `off` turns off the new-version check for good (e.g. a server without internet) |

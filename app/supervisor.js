@@ -8,6 +8,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { log } from './log.js';
+import { validNodeIp } from './node-ip.js';
 import { DEFAULT_STUN, discoverPublicIp } from './stun.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -113,7 +114,8 @@ if (config.tls === 'custom') {
   const problem = certProblem();
   if (problem) fail(problem);
 }
-if (config.nodeIp && !/^\d{1,3}(\.\d{1,3}){3}$/.test(config.nodeIp)) fail('NODE_IP inválido: informe um IPv4.');
+if (config.nodeIp && !validNodeIp(config.nodeIp))
+  fail('NODE_IP inválido: informe um IPv4, um IPv6 ou os dois separados por vírgula (ipv4,ipv6).');
 if (!Number.isInteger(config.maxParticipants) || config.maxParticipants < 2 || config.maxParticipants > 5000)
   fail('MAX_PARTICIPANTS inválido: use um número entre 2 e 5000.');
 

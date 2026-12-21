@@ -12,7 +12,7 @@ Passadas ao container com `-e NOME=valor` (ou no `.env` do Compose). Mudar uma v
 | `STUN_SERVER` | `stun.l.google.com:19302` | Servidor STUN usado para descobrir o IP público quando `DOMAIN` está vazia |
 | `TLS` | `acme` | `acme`: certificado do Let's Encrypt; `local`: certificado próprio (rede local); `custom`: certificado seu, como o da empresa (veja [Certificado da empresa](install.md#certificado-da-empresa)); `proxy`: atrás de outro proxy, como o do Coolify, que cuida do HTTPS (veja [Atrás de outro proxy](proxy.md)) |
 | `TLS_CERT`, `TLS_KEY` | `/data/certs/cert.pem`, `/data/certs/key.pem` | Só com `TLS=custom`: certificado (com a cadeia) e chave sem senha |
-| `NODE_IP` | descoberto sozinho | IP que o vídeo anuncia aos navegadores (use na rede local) |
+| `NODE_IP` | descoberto sozinho | IP que o vídeo anuncia aos navegadores (use na rede local). IPv4, IPv6 ou os dois separados por vírgula (`203.0.113.5,2001:db8::5`) |
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | Portas do site; mapeie as mesmas no `-p`. Com `TLS=proxy`, só a `HTTP_PORT` é usada, e o endereço público fica sem porta |
 | `TRUSTED_PROXIES` | `private_ranges` | Só com `TLS=proxy`: de onde o IP e o protocolo de quem acessa são aceitos (IPs e faixas separados por espaço) |
 | `UPDATE_CHECK` | ligada | `off` desliga de vez a consulta de nova versão (ex.: servidor sem internet) |

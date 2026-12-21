@@ -69,7 +69,7 @@ Ou com o Compose: `./setup.sh` gera o `.env` e `docker compose up -d --build` so
 |---|---|---|
 | `DOMAIN` | (obrigatória) | Domínio ou IP do servidor |
 | `TLS` | `acme` | `acme` = Let's Encrypt; `local` = certificado próprio (rede local); `custom` = certificado seu (`TLS_CERT`, `TLS_KEY`); `proxy` = atrás de outro proxy, como o do Coolify ([guia](docs/pt-BR/proxy.md)) |
-| `NODE_IP` | descoberto sozinho | IP que o WebRTC anuncia aos navegadores (use na rede local) |
+| `NODE_IP` | descoberto sozinho | IP que o WebRTC anuncia aos navegadores (use na rede local). IPv4, IPv6 ou os dois separados por vírgula (`203.0.113.5,2001:db8::5`) |
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | Portas do site; mapeie as mesmas no `-p`. Com `TLS=proxy`, só a `HTTP_PORT` é usada |
 | `TRUSTED_PROXIES` | `private_ranges` | Só com `TLS=proxy`: de onde o IP e o protocolo de quem acessa são aceitos |
 | `TURN_DOMAIN` | desligado | **Experimental.** Subdomínio para o TURN (ex.: `turn.live.seudominio.com`), para redes que só liberam a porta 443. Exige `HTTPS_PORT=443` e o subdomínio apontando para o servidor |

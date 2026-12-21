@@ -62,6 +62,20 @@ confirm() {
 
 HOST_RE='^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*$'
 IP_RE='^[0-9]{1,3}(\.[0-9]{1,3}){3}$'
+# Só a forma geral (hex e dois-pontos); o supervisor confere o endereço a fundo
+IP6_RE='^[0-9A-Fa-f]{0,4}(:[0-9A-Fa-f]{0,4}){2,7}$'
+# NODE_IP, como no LiveKit: um IPv4, um IPv6 ou os dois separados por vírgula (ipv4,ipv6)
+valid_node_ip() {
+  local a b rest
+  IFS=, read -r a b rest <<<"$1"
+  a=${a// /} b=${b// /}
+  [ -z "$rest" ] || return 1
+  if [ -z "$b" ]; then
+    [[ "$1" != *, ]] && { [[ "$a" =~ $IP_RE ]] || [[ "$a" =~ $IP6_RE ]]; }
+  else
+    { [[ "$a" =~ $IP_RE ]] && [[ "$b" =~ $IP6_RE ]]; } || { [[ "$a" =~ $IP6_RE ]] && [[ "$b" =~ $IP_RE ]]; }
+  fi
+}
 private_ip() { [[ "$1" =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|127\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.) ]]; }
 port_busy() { ss -Hltn "sport = :$1" 2>/dev/null | grep -q .; }
 
@@ -106,6 +120,7 @@ HTTPS_PORT=${HTTPS_PORT:-443}
 RTC_TCP_PORT=${RTC_TCP_PORT:-7881}
 RTC_UDP_PORT=${RTC_UDP_PORT:-7882}
 local_ip=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}' || true)
+local_ip6=$(ip -6 route get 2606:4700:4700::1111 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}' || true)
 
 busy=''
 port_busy "$HTTP_PORT" && busy="$HTTP_PORT"
@@ -142,13 +157,20 @@ case "$mode" in
     [ -n "$domain" ] || domain=$(ask "$(m 'Domínio (ex.: live.seudominio.com)' 'Domain (e.g. live.yourdomain.com)')" "")
     [[ "$domain" =~ $HOST_RE ]] && [[ ! "$domain" =~ $IP_RE ]] || die "$(m 'domínio inválido:' 'invalid domain:') \"$domain\"."
     resolved=$(getent ahostsv4 "$domain" 2>/dev/null | awk 'NR == 1 {print $1}' || true)
+    # Registro AAAA (IPv6); o ahosts também lista IPv4 mapeados (::ffff:…), que ficam de fora
+    resolved6=$(getent ahosts "$domain" 2>/dev/null | awk '$1 ~ /:/ && $1 !~ /^::ffff:/ {print $1; exit}' || true)
     if [ "$mode" = domain ]; then
-      if [ -z "$resolved" ]; then
-        warn "$(m "$domain ainda não aponta para nenhum IP. Crie no seu provedor de DNS um registro A para o IP deste servidor; o certificado só sai depois disso." \
-          "$domain doesn't point to any IP yet. Create an A record for this server's IP at your DNS provider; the certificate is only issued after that.")"
-      elif [ -n "$local_ip" ] && ! private_ip "$local_ip" && [ "$resolved" != "$local_ip" ]; then
+      if [ -z "$resolved" ] && [ -z "$resolved6" ]; then
+        warn "$(m "$domain ainda não aponta para nenhum IP. Crie no seu provedor de DNS um registro A (IPv4) ou AAAA (IPv6) para o IP deste servidor; o certificado só sai depois disso." \
+          "$domain doesn't point to any IP yet. Create an A record (IPv4) or AAAA record (IPv6) for this server's IP at your DNS provider; the certificate is only issued after that.")"
+      fi
+      if [ -n "$resolved" ] && [ -n "$local_ip" ] && ! private_ip "$local_ip" && [ "$resolved" != "$local_ip" ]; then
         warn "$(m "$domain aponta para $resolved, mas este servidor parece ser $local_ip. Confira o registro A no DNS." \
           "$domain points to $resolved, but this server seems to be $local_ip. Check the A record in your DNS.")"
+      fi
+      if [ -n "$resolved6" ] && [[ "$local_ip6" =~ ^[23] ]] && [ "$resolved6" != "$local_ip6" ]; then
+        warn "$(m "$domain aponta para $resolved6, mas este servidor parece ser $local_ip6. Confira o registro AAAA no DNS." \
+          "$domain points to $resolved6, but this server seems to be $local_ip6. Check the AAAA record in your DNS.")"
       fi
     fi
     if [ "$mode" = proxy ]; then
@@ -159,19 +181,24 @@ case "$mode" in
     ;;
   ip)
     [ -n "$domain" ] || domain=$(ask "$(m 'IP público deste servidor' "This server's public IP")" "$local_ip")
+    [[ "$domain" =~ $IP6_RE ]] && die "$(m "endereços IPv6 ainda não funcionam nesta opção. Use a opção 1, com um domínio que tenha registro AAAA." \
+      "IPv6 addresses don't work with this option yet. Use option 1, with a domain that has an AAAA record.")"
     [[ "$domain" =~ $IP_RE ]] || die "$(m 'IP inválido:' 'invalid IP:') \"$domain\"."
     private_ip "$domain" && die "$(m "$domain é um IP de rede privada: o Let's Encrypt não emite certificado para ele. Use a opção 3 (rede local)." \
       "$domain is a private network IP: Let's Encrypt doesn't issue certificates for it. Use option 3 (local network).")"
     ;;
   lan)
     [ -n "$domain" ] || domain=$(ask "$(m 'IP deste servidor na rede' "This server's IP on the network")" "$local_ip")
+    [[ "$domain" =~ $IP6_RE ]] && die "$(m "endereços IPv6 ainda não funcionam nesta opção. Use a opção 1, com um domínio que tenha registro AAAA." \
+      "IPv6 addresses don't work with this option yet. Use option 1, with a domain that has an AAAA record.")"
     [[ "$domain" =~ $IP_RE ]] || die "$(m 'IP inválido:' 'invalid IP:') \"$domain\"."
     tls=local
     node_ip=${node_ip:-$domain}
     ;;
   *) die "$(m 'MODE inválido: use domain, ip, lan ou proxy.' 'invalid MODE: use domain, ip, lan or proxy.')" ;;
 esac
-[ -z "$node_ip" ] || [[ "$node_ip" =~ $IP_RE ]] || die "$(m 'NODE_IP inválido:' 'invalid NODE_IP:') \"$node_ip\"."
+node_ip=${node_ip// /}
+[ -z "$node_ip" ] || valid_node_ip "$node_ip" || die "$(m 'NODE_IP inválido (use ipv4, ipv6 ou ipv4,ipv6):' 'invalid NODE_IP (use ipv4, ipv6 or ipv4,ipv6):') \"$node_ip\"."
 
 # --- firewall -------------------------------------------------------------
 

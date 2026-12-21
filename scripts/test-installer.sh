@@ -53,7 +53,13 @@ grep -q 'domínio inválido' <<<"$out" || die "domínio inválido deveria ser re
 out=$(install_with MODE=nenhum DOMAIN=x.example.test || true)
 grep -q 'MODE inválido' <<<"$out" || die "MODE inválido deveria ser recusado: $out"
 [ ! -e "$TMP/opt/.env" ] || die "instalação recusada deixou arquivos para trás"
-ok "respostas inválidas (IP privado sem domínio, domínio malformado, modo) são recusadas sem instalar nada"
+out=$(install_with MODE=ip DOMAIN=2001:db8::445 || true)
+grep -q 'endereços IPv6 ainda não funcionam nesta opção' <<<"$out" || die "IPv6 no modo sem domínio deveria explicar a opção 1: $out"
+out=$(install_with MODE=lan DOMAIN=fd00::5 || true)
+grep -q 'endereços IPv6 ainda não funcionam nesta opção' <<<"$out" || die "IPv6 no modo rede local deveria explicar a opção 1: $out"
+out=$(install_with MODE=lan DOMAIN=127.0.0.1 NODE_IP=1.2.3.4,5.6.7.8 || true)
+grep -q 'NODE_IP inválido' <<<"$out" || die "NODE_IP com dois IPv4 deveria ser recusado: $out"
+ok "respostas inválidas (IP privado sem domínio, domínio malformado, modo, IPv6 sem domínio, NODE_IP) são recusadas sem instalar nada"
 
 # --- idioma: inglês por padrão, português pelo LANG ou por OVERSHOULDER_LANG ------------------
 out=$(install_with OVERSHOULDER_LANG= LANG=C.UTF-8 MODE=nenhum DOMAIN=x.example.test || true)
