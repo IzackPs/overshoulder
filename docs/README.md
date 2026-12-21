@@ -8,7 +8,7 @@ Self-hosted screen sharing, right in the browser, with end-to-end encryption. Th
 
 - [Installation](install.md): requirements, running with Docker, first access, firewall, updating and backups.
 - [Configuration](configuration.md): server variables and each section of the `/admin` panel.
-- [Behind another proxy](proxy.md): Coolify, Dokploy, EasyPanel, Nginx, Caddy or Traefik handling HTTPS.
+- [Behind another proxy](proxy.md): Coolify, Dokploy, EasyPanel, Nginx, Caddy or Traefik handling HTTPS, or a Cloudflare Tunnel.
 - [Accounts and users](accounts.md): administrator, broadcasters, invitations, approval, 2FA, company sign-in and password recovery.
 - [Troubleshooting](troubleshooting.md): certificate, ports, video that doesn't arrive, audio on Linux, recording.
 

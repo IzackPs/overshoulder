@@ -1,4 +1,4 @@
-# Behind another proxy (Coolify and similar)
+# Behind another proxy (Coolify, Cloudflare Tunnel and similar)
 
 [← Documentation](README.md) · English · [Português](pt-BR/proxy.md)
 
@@ -96,6 +96,22 @@ labels:
   - traefik.http.routers.overshoulder.tls.certresolver=letsencrypt
   - traefik.http.services.overshoulder.loadbalancer.server.port=80
 ```
+
+## Cloudflare Tunnel
+
+Useful at home when your provider blocks ports 80 and 443, or when you'd rather not open them. `cloudflared` connects out to Cloudflare, so the site needs no inbound port. The domain must use Cloudflare's DNS.
+
+A tunnel only carries HTTP and WebSocket. The site and the `/rtc` signaling go through it, but **video doesn't**. Keep 7882/UDP (and 7881/TCP, for networks that block UDP) forwarded to the server on your router: viewers still receive the video straight from your public IP.
+
+1. Start Overshoulder with `TLS=proxy`. How to publish the site depends on where `cloudflared` runs:
+   - **On the same server, as a system service:** publish only to the server itself, `-p 127.0.0.1:8080:80` (option 4 of the installer does this), and point the tunnel at `http://localhost:8080`.
+   - **In another container or on another machine on the network:** there, `localhost` is not the Overshoulder server. Publish on the server's LAN IP, e.g. `-p 192.168.1.16:80:80`, and point the tunnel at `http://192.168.1.16:80`. Don't use a bare `80:80`: it publishes the plain-HTTP site on every address, including a public IPv6 if the server has one. Give the server a fixed IP (a DHCP reservation on the router), or the container won't start after the IP changes.
+2. In Cloudflare Zero Trust, create the tunnel and a public hostname such as `live.yourdomain.com`, with service type `HTTP` and the address from step 1. Use the same name in `DOMAIN`.
+3. Forward 7882/UDP and 7881/TCP to the server on your router.
+
+Always open rooms through `https://live.yourdomain.com`, at home too. Over `http://` with the server's IP, the browser blocks end-to-end encryption and you can't join a room.
+
+`cloudflared` reaches Overshoulder from a private address, so the default `TRUSTED_PROXIES` already accepts it.
 
 ## The visitor's IP
 

@@ -1,4 +1,4 @@
-# Atrás de outro proxy (Coolify e similares)
+# Atrás de outro proxy (Coolify, Cloudflare Tunnel e similares)
 
 [← Documentação](README.md) · [English](../proxy.md) · Português
 
@@ -96,6 +96,22 @@ labels:
   - traefik.http.routers.overshoulder.tls.certresolver=letsencrypt
   - traefik.http.services.overshoulder.loadbalancer.server.port=80
 ```
+
+## Cloudflare Tunnel
+
+Útil em casa quando o provedor bloqueia as portas 80 e 443, ou quando você prefere não abri-las. O `cloudflared` se conecta de dentro para fora com a Cloudflare, então o site não precisa de porta aberta. O domínio precisa usar o DNS da Cloudflare.
+
+O túnel só leva HTTP e WebSocket. O site e a sinalização (`/rtc`) passam por ele, mas **o vídeo não**. Mantenha a 7882/UDP (e a 7881/TCP, para redes que bloqueiam UDP) repassadas para o servidor no roteador: quem assiste continua recebendo o vídeo direto do seu IP público.
+
+1. Suba o Overshoulder com `TLS=proxy`. A forma de publicar o site depende de onde o `cloudflared` roda:
+   - **No mesmo servidor, como serviço do sistema:** publique só para o próprio servidor, `-p 127.0.0.1:8080:80` (a opção 4 do instalador faz isso), e aponte o túnel para `http://localhost:8080`.
+   - **Em outro container ou em outra máquina da rede:** lá, `localhost` não é o servidor do Overshoulder. Publique no IP do servidor na rede, por exemplo `-p 192.168.1.16:80:80`, e aponte o túnel para `http://192.168.1.16:80`. Não use só `80:80`: isso publica o site em HTTP puro em todos os endereços, inclusive num IPv6 público, se o servidor tiver um. Deixe o IP do servidor fixo (reserva de DHCP no roteador), senão o container não sobe depois que o IP mudar.
+2. No Cloudflare Zero Trust, crie o túnel e um nome público como `live.seudominio.com`, com o tipo de serviço `HTTP` e o endereço do passo 1. Use o mesmo nome em `DOMAIN`.
+3. Repasse a 7882/UDP e a 7881/TCP para o servidor no roteador.
+
+Entre nas salas sempre por `https://live.seudominio.com`, inclusive em casa. Por `http://` com o IP do servidor, o navegador bloqueia a criptografia de ponta a ponta e não dá para entrar na sala.
+
+O `cloudflared` chega ao Overshoulder por um endereço privado, então o `TRUSTED_PROXIES` padrão já o aceita.
 
 ## IP de quem acessa
 
