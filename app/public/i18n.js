@@ -499,6 +499,8 @@ const EN = {
   'Link incompleto: falta a chave da sala. Peça o link de novo.': 'Incomplete link: the room key is missing. Ask for the link again.',
   'Seu navegador não suporta criptografia de ponta a ponta. Use Chrome, Edge, Firefox ou Safari atualizados.':
     'Your browser does not support end-to-end encryption. Use an up-to-date Chrome, Edge, Firefox or Safari.',
+  'Esta página foi aberta sem HTTPS, e o navegador só libera a criptografia de ponta a ponta em endereços https://. Abra o link com https://, pelo domínio do servidor.':
+    'This page was opened without HTTPS, and the browser only allows end-to-end encryption on https:// addresses. Open the link with https://, using the domain of the server.',
   'Não foi possível entrar na sala.': 'Could not join the room.',
   'Você entrou como {name} ({email}) pelo login da empresa.': 'You signed in as {name} ({email}) with your company account.',
   'O e-mail da sua conta não pertence a um domínio permitido nesta sala.':

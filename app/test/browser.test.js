@@ -74,6 +74,24 @@ test('link sem chave avisa e bloqueia a entrada', async () => {
   assert.ok(await page.isDisabled('#join-form button'));
 });
 
+test('sala aberta sem HTTPS (pelo IP da rede, por exemplo) explica o motivo e bloqueia a entrada', async () => {
+  // Um nome que não é localhost: em http:// a página deixa de ser um contexto seguro, como pelo IP da rede
+  const insecure = await launchBrowser({ args: ['--host-resolver-rules=MAP overshoulder.test 127.0.0.1'] });
+  try {
+    const page = await (await insecure.newContext()).newPage();
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    await page.goto(`${server.url.replace('127.0.0.1', 'overshoulder.test')}/r/${'c'.repeat(22)}#k=${'a'.repeat(43)}`);
+    assert.equal(await page.evaluate(() => window.isSecureContext), false);
+    await page.waitForSelector('#join-error:not([hidden])');
+    assert.match(await page.textContent('#join-error'), /sem HTTPS/);
+    assert.ok(await page.isDisabled('#join-form button'));
+    assert.deepEqual(errors, []);
+  } finally {
+    await insecure.close();
+  }
+});
+
 test('antes do script carregar, o botão de entrar fica desativado', async () => {
   const { page } = await newPage();
   // Sem o room.js, um clique enviaria o formulário pelo navegador e perderia a chave do link

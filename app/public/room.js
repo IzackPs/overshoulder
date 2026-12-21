@@ -2094,6 +2094,11 @@ $('sso-join').addEventListener('click', () => {
 if (!e2eeKey) {
   joinError(t('Link incompleto: falta a chave da sala. Peça o link de novo.'));
   $('join-form').querySelector('button').disabled = true;
+} else if (!window.isSecureContext) {
+  // Em http:// (pelo IP, por exemplo) o navegador não oferece o crypto.subtle e a entrada quebraria
+  // com um erro técnico; isE2EESupported() não percebe isso
+  joinError(t('Esta página foi aberta sem HTTPS, e o navegador só libera a criptografia de ponta a ponta em endereços https://. Abra o link com https://, pelo domínio do servidor.'));
+  $('join-form').querySelector('button').disabled = true;
 } else if (!isE2EESupported()) {
   joinError(t('Seu navegador não suporta criptografia de ponta a ponta. Use Chrome, Edge, Firefox ou Safari atualizados.'));
   $('join-form').querySelector('button').disabled = true;
@@ -2118,7 +2123,7 @@ const showGone = async () => {
   const { user } = await api('/api/state').catch(() => ({}));
   $('ended-host').hidden = !!user;
 };
-if (e2eeKey) api('/api/rooms/check', { roomId }).catch((err) => [400, 404].includes(err.status) && showGone());
+if (e2eeKey && window.isSecureContext) api('/api/rooms/check', { roomId }).catch((err) => [400, 404].includes(err.status) && showGone());
 
 // --- gaveta lateral: outras salas e a gestão do servidor, para quem tem conta ----------
 
@@ -2196,4 +2201,4 @@ $('join-form').addEventListener('submit', async (e) => {
   await applyPreviewChoice(choice);
 });
 // O botão vem desativado no HTML para ninguém enviar o formulário antes deste script carregar
-if (e2eeKey && isE2EESupported()) $('join-form').querySelector('button').disabled = false;
+if (e2eeKey && window.isSecureContext && isE2EESupported()) $('join-form').querySelector('button').disabled = false;
